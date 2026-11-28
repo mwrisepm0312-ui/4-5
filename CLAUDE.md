@@ -146,7 +146,7 @@
 | E-15 | 창 상태 알림·크기 따라가기 | `ExhibitionWindow`(두 프로젝트 같음, Windows 빌드에서만): 내 Unity 창(`UnityWndClass`)을 찾아 제목 바꾸기, 창 크기가 바뀌면 `Screen.SetResolution` |
 | E-16 | 작은 창이 어떤 직업인지 | 폭 800 미만이면 오른쪽 위 직업 이름표(420×100, `Resources/ExhibitionUI/tag_*.png`, 번호 없음) |
 | E-17 | 실행기·안내판 | `전시 시작.bat`(남은 프로그램 정리 → PowerShell 안내판 실행 → 8초 안에 안 켜지면 안내), `전시 종료.bat`, `사용 안내.txt`, `system/PeaceMakerBoard.ps1`, `system/board/*.png`(1920×180 기준 조각 그림, 제목·버튼 normal/active/locked). 위 '화면과 실행기' 참고 |
-| E-18 | 시작 화면이 저절로 넘어가 버튼을 누를 수 없음 / [게임 종료]로 전시를 끄기 | 자동 진행 제거. [게임 종료] → `ExhibitionQuitDialog`(그림 `quit_panel`·`quit_yes`·`quit_no`, "정말 전시를 끝낼까요?") → [끝내기] `ExhibitionPC.QuitAll`: `PC_Data/../../system/stop.flag` 남기고 종료 → 안내판이 모두 끔. 에디터에서는 Play만 멈춤 |
+| E-18 | 시작 화면이 저절로 넘어가 버튼을 누를 수 없음 / [게임 종료]로 전시를 끄기 | 자동 진행 제거. [게임 종료] → `ExhibitionQuitDialog`(그림 `quit_panel`·`quit_yes`·`quit_no`, "게임을 종료 하시겠습니까?" + "PC와 휴대폰 화면이 모두 꺼져요", 11/29 사용자 요청 문구) → [끝내기] `ExhibitionPC.QuitAll`: `PC_Data/../../system/stop.flag` 남기고 종료 → 안내판이 모두 끔. 에디터에서는 Play만 멈춤 |
 | E-19 | 분할 화면이 경계 없이 붙어 어색함 | 실행기가 맨 뒤에 경계 판(`PMX Frame`, GDI+로 그림, `Enabled=false`)을 깔고 게임 창을 간격 20으로 배치. 쌓는 순서: 경계 판 → 게임 화면 → 안내판 (모두 TOPMOST, 3초마다 다시 맞춤) |
 | E-20 | 게임 중 다른 창을 볼 수 없어 끌 수 없음 | 단축키 Ctrl+Shift+Q(모두 끄기)·Ctrl+Shift+D(잠깐 숨기기/다시 보이기), `사용 안내.txt`에 적음 |
 | E-21 | 휴대폰 창 하나만 꺼질 수 있음 | 전시 모드면 휴대폰 연결 화면 [종료] 버튼 숨김 (`MobileClientUI` 연결 줄) |
