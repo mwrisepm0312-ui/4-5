@@ -10,7 +10,7 @@ using UnityEngine.UI;
 //      · PC 한 대가 창 5개를 그리므로 30fps
 //  - 직업 자동 선택: 휴대폰1 현장감식관 / 2 CCTV분석관 / 3 목격자조사관 / 4 사이버수사관 (4인 고정)
 //  - 창 제목으로 실행기에 상태 알리기: "PMX P1 lobby" / "PMX P1 mini"(미니게임 중 → 안내판의 직무 변경 잠금)
-//  - 작은 창(조작 중이 아닌 휴대폰)일 때만 오른쪽 위에 직업 이름표 (그림: Resources/ExhibitionUI/tag_*.png)
+//  - 작은 창(조작 중이 아닌 휴대폰, 모니터 폭의 40% 미만)일 때만 오른쪽 위에 직업 이름표 (그림: Resources/ExhibitionUI/tag_*.png)
 //  - 실행기가 창 크기를 바꾸면 해상도 따라가기
 //
 // 전시 모드가 아니면 아무것도 하지 않음 → 원래 게임은 그대로
@@ -65,8 +65,9 @@ public static class ExhibitionPhone
 
 public class ExhibitionPhoneRuntime : MonoBehaviour
 {
-    // 이 폭보다 작으면 '작은 창'(조작 중이 아님) → 이름표 보이기
-    private const int SmallWidth = 800;
+    // 모니터 폭의 40%보다 좁으면 '작은 창'(조작 중이 아님) → 이름표 보이기
+    // (1920 모니터: 큰 창 930 = 48%, 작은 창 613 = 32%. 다른 해상도도 비율이 같음)
+    private const float SmallRatio = 0.4f;
 
     public static ExhibitionPhoneRuntime Instance { get; private set; }
 
@@ -108,7 +109,7 @@ public class ExhibitionPhoneRuntime : MonoBehaviour
 
         if (jobTag != null)
         {
-            bool small = Screen.width < SmallWidth;
+            bool small = Screen.width < Screen.currentResolution.width * SmallRatio;
             if (jobTag.activeSelf != small) jobTag.SetActive(small);
         }
     }

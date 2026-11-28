@@ -80,18 +80,13 @@ public class PCHostUI : MonoBehaviour
         confirmButton.onClick.AddListener(OnConfirmClicked);
         quitButton.onClick.AddListener(OnQuitClicked);
         UpdateCountText();
-
-        // [전시 모드] 인원 선택 없이 4명으로 바로 시작 → 대기 화면의 역할 안내로 (Assets/Exhibition)
-        if (ExhibitionMode.IsOn)
-        {
-            maxPlayers = 4;
-            UpdateCountText();
-            Invoke(nameof(OnConfirmClicked), 0.5f);
-        }
     }
 
     void OnStartClicked()
     {
+        // [전시 모드] 인원 선택 창 없이 4명으로 바로 시작 → 대기 화면의 역할 안내로 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn) { maxPlayers = 4; UpdateCountText(); OnConfirmClicked(); return; }
+
         dimBG.SetActive(true);
         popupPanel.SetActive(true);
     }
@@ -137,6 +132,9 @@ public class PCHostUI : MonoBehaviour
 
     void OnQuitClicked()
     {
+        // [전시 모드] "정말 끝낼까요?" 확인 뒤 PC·휴대폰·안내판을 모두 끔 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn) { ExhibitionQuitDialog.Show(); return; }
+
         if (InstanceFinder.IsServerStarted)
             InstanceFinder.ServerManager.StopConnection(true);
 

@@ -3,16 +3,21 @@
 #
 #  - PC 프로그램 1개 + 휴대폰 프로그램 4개를 테두리 없는 창으로 띄우고 자리·크기를 맞춤
 #  - PC 창 제목으로 화면 상태를 읽음 (게임이 스스로 제목을 바꿈)
-#      "PMX PC full"  → PC가 모니터 전체 (역할 안내·오프닝·용의자 선택·엔딩), 안내판 숨김
+#      "PMX PC full"  → PC가 모니터 전체 (시작 화면·역할 안내·오프닝·용의자 선택·엔딩), 안내판 숨김
 #      "PMX PC split" → 분할 화면: 위 왼쪽 PC / 위 오른쪽 조작 중인 휴대폰 / 가운데 휴대폰 3개 / 아래 안내판
+#                       화면마다 금색 테두리로 경계를 나눔 (조작 중인 화면은 더 밝고 두껍게)
 #  - 휴대폰 창 제목 "PMX P1 lobby" / "PMX P1 mini"
 #      → 조작 중인 휴대폰이 미니게임 중이면 안내판의 직무 변경과 PC 화면을 잠금
 #  - 조작 중이 아닌 휴대폰 창은 항상 눌러도 반응하지 않음 (보기만)
 #  - 게임 프로그램이 꺼지면 5초 뒤 다시 켬
-#  - '전시 종료.bat' 이 system\stop.flag 를 만들면 모두 끄고 끝냄
+#  - 끝내기: PC 시작 화면 [게임 종료] / '전시 종료.bat' / 단축키 Ctrl+Shift+Q
+#            → system\stop.flag 를 보면 모두 끄고 끝냄
+#  - 잠깐 숨기기: 단축키 Ctrl+Shift+D (한 번 더 누르면 다시 보임)
 #  - 기록: logs\launcher.txt
 #
-# 1920×1080 기준 (다른 해상도는 비율대로): 위 540 / 가운데 360 / 안내판 180
+# 1920×1080 기준: 화면 사이 간격 20, PC·큰 휴대폰 930×523, 작은 휴대폰 613×345, 안내판 152
+#                 (모든 게임 화면 16:9 유지, 다른 해상도는 비율대로)
+# ※ PowerShell 변수는 대소문자를 구분하지 않음 ($w 와 $W 는 같은 변수) → 화면 크기는 $ScrW / $ScrH
 # ─────────────────────────────────────────────
 $ErrorActionPreference = 'Continue'
 
@@ -46,6 +51,8 @@ public static class PmxWin
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enable);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
 
     // 제목이 "PMX " 로 시작하는 창 (제목 → 창)
     public static Dictionary<string, IntPtr> FindAll()
@@ -63,6 +70,8 @@ public static class PmxWin
         GC.KeepAlive(cb);
         return found;
     }
+
+    public static bool KeyDown(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
 }
 '@
 
@@ -83,31 +92,40 @@ if (-not (Test-Path $PcExe) -or -not (Test-Path $PhoneExe)) {
     exit
 }
 
-# ── 화면 나누기 ──
-$scr    = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$X0     = $scr.X; $Y0 = $scr.Y
-$ScrW   = $scr.Width; $ScrH = $scr.Height   # ※ PowerShell은 대소문자를 구분하지 않아 $w·$h 와 겹치지 않게 이름을 길게
-$TopH   = [int][math]::Round($ScrH * 540 / 1080)
-$MidH   = [int][math]::Round($ScrH * 360 / 1080)
-$BoardH = $ScrH - $TopH - $MidH
-$HalfW  = [int][math]::Floor($ScrW / 2)
-$ThirdW = [int][math]::Floor($ScrW / 3)
+# ── 화면 나누기 (모든 게임 화면 16:9 유지, 가운데 정렬) ──
+$scr  = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$X0   = $scr.X; $Y0 = $scr.Y
+$ScrW = $scr.Width; $ScrH = $scr.Height
+
+$Gap      = [int][math]::Max(8, [math]::Round($ScrH * 20 / 1080))     # 화면 사이 간격
+$BoardMin = [int][math]::Round($ScrH * 150 / 1080)                     # 안내판 최소 높이
+$BigW   = [int][math]::Floor(($ScrW - 3 * $Gap) / 2); $BigH   = [int][math]::Round($BigW * 9 / 16)
+$SmallW = [int][math]::Floor(($ScrW - 4 * $Gap) / 3); $SmallH = [int][math]::Round($SmallW * 9 / 16)
+$avail  = $ScrH - 3 * $Gap - $BoardMin
+if ($BigH + $SmallH -gt $avail) {   # 가로로 긴 모니터: 높이에 맞춰 줄임
+    $k = $avail / ($BigH + $SmallH)
+    $BigW   = [int][math]::Floor($BigW * $k);   $BigH   = [int][math]::Round($BigW * 9 / 16)
+    $SmallW = [int][math]::Floor($SmallW * $k); $SmallH = [int][math]::Round($SmallW * 9 / 16)
+}
+$BoardH = $ScrH - (3 * $Gap + $BigH + $SmallH)
+$TopX   = $X0 + [int][math]::Floor(($ScrW - (2 * $BigW + $Gap)) / 2)
+$MidX   = $X0 + [int][math]::Floor(($ScrW - (3 * $SmallW + 2 * $Gap)) / 2)
+$TopY   = $Y0 + $Gap
+$MidY   = $Y0 + 2 * $Gap + $BigH
 
 $RectFull  = @($X0, $Y0, $ScrW, $ScrH)
-$RectPC    = @($X0, $Y0, $HalfW, $TopH)
-$RectBig   = @(($X0 + $HalfW), $Y0, ($ScrW - $HalfW), $TopH)
-$RectBoard = @($X0, ($Y0 + $TopH + $MidH), $ScrW, $BoardH)
-Log ("화면 {0}x{1} / 위 {2} 가운데 {3} 안내판 {4}" -f $ScrW, $ScrH, $TopH, $MidH, $BoardH)
+$RectPC    = @($TopX, $TopY, $BigW, $BigH)
+$RectBig   = @(($TopX + $BigW + $Gap), $TopY, $BigW, $BigH)
+$RectBoard = @($X0, ($Y0 + $ScrH - $BoardH), $ScrW, $BoardH)
+Log ("화면 {0}x{1} / 큰 화면 {2}x{3} / 작은 화면 {4}x{5} / 간격 {6} / 안내판 {7}" -f $ScrW, $ScrH, $BigW, $BigH, $SmallW, $SmallH, $Gap, $BoardH)
 
 function SmallRect([int]$slot) {
-    $x = $X0 + $slot * $ThirdW
-    $w = $ThirdW
-    if ($slot -eq 2) { $w = $ScrW - 2 * $ThirdW }
-    return @($x, ($Y0 + $TopH), $w, $MidH)
+    return @(($MidX + $slot * ($SmallW + $Gap)), $MidY, $SmallW, $SmallH)
 }
 
 $script:active = 1        # 지금 조작하는 휴대폰 (1 현장감식관, 2 CCTV분석관, 3 목격자조사관, 4 사이버수사관)
 $script:locked = $false   # 조작 중인 휴대폰이 미니게임 중인지
+$script:hidden = $false   # Ctrl+Shift+D 로 잠깐 숨긴 상태
 
 function Get-PhoneRect([int]$n) {
     if ($n -eq $script:active) { return $RectBig }
@@ -155,13 +173,71 @@ function Place([IntPtr]$h, $r, [bool]$top) {
     [PmxWin]::SetWindowPos($h, $after, $r[0], $r[1], $r[2], $r[3], $SWP_FLAGS) | Out-Null
 }
 
+# ── 경계 배경 판 (분할 화면 뒤에 깔리는 남색 판 + 화면마다 금색 테두리) ──
+function RoundRectPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
+    $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = $r * 2
+    $gp.AddArc($x, $y, $d, $d, 180, 90)
+    $gp.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
+    $gp.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
+    $gp.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
+    $gp.CloseFigure()
+    return $gp
+}
+
+function Make-FrameImage {
+    $bmp = New-Object System.Drawing.Bitmap($ScrW, $ScrH)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = 'AntiAlias'
+    $topH = [math]::Max(1, $ScrH - $BoardH)
+    $bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+        (New-Object System.Drawing.Point(0, 0)), (New-Object System.Drawing.Point(0, $topH)),
+        [System.Drawing.Color]::FromArgb(26, 40, 92), [System.Drawing.Color]::FromArgb(16, 26, 64))
+    $g.FillRectangle($bg, 0, 0, $ScrW, $ScrH)
+    $s = $ScrH / 1080.0
+    $gold   = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(232, 184, 58))
+    $gold2  = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 214, 102))
+    $glow   = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90, 255, 224, 130))
+    $inner  = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(10, 16, 40))
+    $slots = @(@($RectPC, $false), @($RectBig, $true), @((SmallRect 0), $false), @((SmallRect 1), $false), @((SmallRect 2), $false))
+    foreach ($item in $slots) {
+        $r = $item[0]; $big = $item[1]
+        $x = $r[0] - $X0; $y = $r[1] - $Y0; $w = $r[2]; $h = $r[3]
+        $t = [math]::Max(3, [math]::Round(6 * $s)); $rad = [math]::Max(4, 12 * $s)
+        if ($big) {
+            # 조작 중인 휴대폰 자리: 더 두껍고 밝은 테두리 + 은은한 빛
+            $t = [math]::Max(4, [math]::Round(8 * $s))
+            $e = [math]::Round(5 * $s)
+            $g.FillPath($glow, (RoundRectPath ($x - $t - $e) ($y - $t - $e) ($w + 2 * ($t + $e)) ($h + 2 * ($t + $e)) ($rad + $e)))
+            $g.FillPath($gold2, (RoundRectPath ($x - $t) ($y - $t) ($w + 2 * $t) ($h + 2 * $t) $rad))
+        } else {
+            $g.FillPath($gold, (RoundRectPath ($x - $t) ($y - $t) ($w + 2 * $t) ($h + 2 * $t) $rad))
+        }
+        $g.FillRectangle($inner, $x - 2, $y - 2, $w + 4, $h + 4)
+    }
+    $g.Dispose()
+    return $bmp
+}
+
+$frame = New-Object System.Windows.Forms.Form
+$frame.Text            = 'PMX Frame'
+$frame.FormBorderStyle = 'None'
+$frame.StartPosition   = 'Manual'
+$frame.ShowInTaskbar   = $false
+$frame.TopMost         = $true
+$frame.BackColor       = [System.Drawing.Color]::FromArgb(16, 26, 64)
+$frame.Bounds          = New-Object System.Drawing.Rectangle($RectFull[0], $RectFull[1], $RectFull[2], $RectFull[3])
+$frame.BackgroundImage = Make-FrameImage
+$frame.BackgroundImageLayout = 'None'
+$frame.Enabled         = $false   # 눌러도 앞으로 나오지 않게 (게임 화면을 덮지 않음)
+
 # ── 안내판 ──
 $Keys = @('forensic', 'cctv', 'witness', 'cyber')
 function Img([string]$name) { [System.Drawing.Image]::FromFile((Join-Path $BoardDir $name)) }
 $imgTitle       = Img 'title.png'
 $imgTitleLocked = Img 'title_locked.png'
 $imgs = @{}
-foreach ($k in $Keys) { foreach ($s in @('normal', 'active', 'locked')) { $imgs["${k}_$s"] = Img "job_${k}_$s.png" } }
+foreach ($k in $Keys) { foreach ($st in @('normal', 'active', 'locked')) { $imgs["${k}_$st"] = Img "job_${k}_$st.png" } }
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text            = 'PMX Board'
@@ -173,14 +249,17 @@ $form.BackColor       = [System.Drawing.Color]::FromArgb(24, 39, 90)
 $form.Bounds          = New-Object System.Drawing.Rectangle($RectBoard[0], $RectBoard[1], $RectBoard[2], $RectBoard[3])
 $form.BackgroundImage = Img 'board_bg.png'
 $form.BackgroundImageLayout = 'Stretch'
-$sx = $ScrW / 1920.0
-$sy = $BoardH / 180.0
+
+# 안내판 내용은 1920×180 그림을 비율 그대로 줄여 가운데에 (얼굴 동그라미가 찌그러지지 않게)
+$bs = [math]::Min($BoardH / 180.0, $ScrW / 1920.0)
+$bx = ($ScrW - 1920 * $bs) / 2
+$by = ($BoardH - 180 * $bs) / 2
 
 function NewPic($img, $x, $y, $w, $h) {
     $p = New-Object System.Windows.Forms.PictureBox
     $p.SizeMode = 'StretchImage'
     $p.Image    = $img
-    $p.Bounds   = New-Object System.Drawing.Rectangle([int]($x * $sx), [int]($y * $sy), [int][math]::Ceiling($w * $sx), [int][math]::Ceiling($h * $sy))
+    $p.Bounds   = New-Object System.Drawing.Rectangle([int]($bx + $x * $bs), [int]($by + $y * $bs), [int][math]::Ceiling($w * $bs), [int][math]::Ceiling($h * $bs))
     $form.Controls.Add($p)
     return $p
 }
@@ -195,7 +274,8 @@ for ($i = 0; $i -lt 4; $i++) {
 }
 
 $script:stopping = $false
-$form.Add_FormClosing({ if (-not $script:stopping) { $_.Cancel = $true } })   # Alt+F4로 안내판만 꺼지지 않게
+$form.Add_FormClosing({ if (-not $script:stopping) { $_.Cancel = $true } })    # Alt+F4로 안내판만 꺼지지 않게
+$frame.Add_FormClosing({ if (-not $script:stopping) { $_.Cancel = $true } })
 
 $script:boardKey = ''
 function Update-Board {
@@ -227,11 +307,27 @@ function Stop-All {
     if ($script:stopping) { return }
     $script:stopping = $true
     Log '===== 전시 종료 ====='
-    $timer.Stop()
+    $timer.Stop(); $keyTimer.Stop()
     foreach ($p in $script:procs.Values) { try { if (-not $p.HasExited) { $p.Kill() } } catch {} }
     Remove-Item $StopFlag, $PidFile -ErrorAction SilentlyContinue
-    $form.Close()
+    $form.Close(); $frame.Close()
     $ctx.ExitThread()
+}
+
+# ── 잠깐 숨기기 / 다시 보이기 (Ctrl+Shift+D) ──
+function Toggle-Hidden {
+    $script:hidden = -not $script:hidden
+    $wins = [PmxWin]::FindAll()
+    if ($script:hidden) {
+        Log '단축키: 잠깐 숨기기'
+        foreach ($h in $wins.Values) { [PmxWin]::ShowWindow($h, 0) | Out-Null }          # SW_HIDE
+        $form.Hide(); $frame.Hide()
+    } else {
+        Log '단축키: 다시 보이기'
+        foreach ($h in $wins.Values) { [PmxWin]::ShowWindow($h, 4) | Out-Null }          # SW_SHOWNOACTIVATE
+        $script:lastSig = ''
+        Tick
+    }
 }
 
 # ── 0.3초마다: 프로그램 확인 → 창 상태 읽기 → 자리·잠금 맞추기 ──
@@ -239,7 +335,7 @@ $script:lastSig = ''
 $script:tickCount = 0
 function Tick {
     if ($script:stopping) { return }
-    if (Test-Path $StopFlag) { Stop-All; return }
+    if (Test-Path $StopFlag) { Log '종료 신호 (system\stop.flag)'; Stop-All; return }
 
     # 꺼진 프로그램 다시 켜기 (5초 간격)
     foreach ($k in @('PC', 'P1', 'P2', 'P3', 'P4')) {
@@ -248,6 +344,7 @@ function Tick {
             if (((Get-Date) - $script:lastStart[$k]).TotalSeconds -gt 5) { Log "$k 꺼짐 → 다시 켜기"; Start-Game $k }
         }
     }
+    if ($script:hidden) { return }
 
     $wins = [PmxWin]::FindAll()
     $pc = [IntPtr]::Zero; $pcState = 'full'
@@ -275,23 +372,42 @@ function Tick {
 
 function Apply($mode, [IntPtr]$pc, $ph) {
     if ($mode -eq 'full') {
-        # PC가 모니터 전체. 휴대폰은 뒤에서 분할 자리에 대기 (누를 수 없음), 안내판 숨김
+        # PC가 모니터 전체. 휴대폰은 뒤에서 분할 자리에 대기 (누를 수 없음), 경계 판·안내판 숨김
         if ($form.Visible) { $form.Hide() }
+        if ($frame.Visible) { $frame.Hide() }
         foreach ($n in 1..4) {
             if ($ph.ContainsKey($n)) { Place $ph[$n] (Get-PhoneRect $n) $false; [PmxWin]::EnableWindow($ph[$n], $false) | Out-Null }
         }
         if ($pc -ne [IntPtr]::Zero) { Place $pc $RectFull $true; [PmxWin]::EnableWindow($pc, $true) | Out-Null }
     } else {
-        # 분할 화면. 조작 중인 휴대폰만 누를 수 있음. 미니게임 중이면 PC도 잠금
+        # 분할 화면: 맨 뒤 경계 판 → 게임 화면들 → 안내판 순서로 맨 위에 쌓음
+        if (-not $frame.Visible) { $frame.Show() }
+        Place $frame.Handle $RectFull $true
+        # 조작 중인 휴대폰만 누를 수 있음. 미니게임 중이면 PC도 잠금
         if ($pc -ne [IntPtr]::Zero) { Place $pc $RectPC $true; [PmxWin]::EnableWindow($pc, (-not $script:locked)) | Out-Null }
         foreach ($n in 1..4) {
             if ($ph.ContainsKey($n)) { Place $ph[$n] (Get-PhoneRect $n) $true; [PmxWin]::EnableWindow($ph[$n], ($n -eq $script:active)) | Out-Null }
         }
         if (-not $form.Visible) { $form.Show() }
-        $form.TopMost = $true
-        $form.Bounds = New-Object System.Drawing.Rectangle($RectBoard[0], $RectBoard[1], $RectBoard[2], $RectBoard[3])
+        Place $form.Handle $RectBoard $true
     }
 }
+
+# ── 비상 단축키 (0.08초마다 키보드 확인, 어느 창을 보고 있어도 동작) ──
+#    Ctrl+Shift+Q : 모두 끄기     Ctrl+Shift+D : 잠깐 숨기기 / 다시 보이기
+$script:qDown = $false; $script:dDown = $false
+$keyTimer = New-Object System.Windows.Forms.Timer
+$keyTimer.Interval = 80
+$keyTimer.Add_Tick({
+    try {
+        $mod = [PmxWin]::KeyDown(0x11) -and [PmxWin]::KeyDown(0x10)   # Ctrl + Shift
+        $q = $mod -and [PmxWin]::KeyDown(0x51)
+        $d = $mod -and [PmxWin]::KeyDown(0x44)
+        if ($q -and -not $script:qDown) { Log '단축키: 모두 끄기'; Stop-All }
+        if ($d -and -not $script:dDown) { Toggle-Hidden }
+        $script:qDown = $q; $script:dDown = $d
+    } catch { Log "단축키 오류: $_" }
+})
 
 # ── 시작 ──
 Start-Game 'PC'
@@ -302,4 +418,5 @@ $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 300
 $timer.Add_Tick({ try { Tick } catch { Log "오류: $_" } })
 $timer.Start()
+$keyTimer.Start()
 [System.Windows.Forms.Application]::Run($ctx)

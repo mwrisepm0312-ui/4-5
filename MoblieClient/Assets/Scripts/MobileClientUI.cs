@@ -160,6 +160,7 @@ public class MobileClientUI : MonoBehaviour
         {
             statusText.text = ExhibitionWaitText;
             connectButton.gameObject.SetActive(false);
+            quitButton.gameObject.SetActive(false);   // 휴대폰 창 하나만 꺼지지 않게 (전시 종료는 PC 시작 화면에서)
             ScheduleExhibitionConnect(0.5f);
         }
     }

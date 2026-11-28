@@ -1,3 +1,4 @@
+using System.IO;
 using FishNet.Transporting;
 using FishNet.Transporting.Tugboat;
 using UnityEngine;
@@ -11,6 +12,7 @@ using UnityEngine.SceneManagement;
 //      수사 중(PC_LobbyScene)  → "PMX PC split" : 분할 화면 (PC 왼쪽 위 + 휴대폰 4대 + 안내판)
 //      그 밖의 화면            → "PMX PC full"  : PC가 모니터 전체 (역할 안내·오프닝·용의자 선택·엔딩)
 //  - 실행기가 창 크기를 바꾸면 해상도 따라가기
+//  - 시작 화면 [게임 종료] → 확인 → 실행기에 종료 신호를 남기고 끝냄 (휴대폰·안내판도 같이 꺼짐)
 //
 // 전시 모드가 아니면 아무것도 만들지 않음 → 원래 게임은 그대로
 // ─────────────────────────────────────────────
@@ -25,6 +27,30 @@ public static class ExhibitionPC
         var go = new GameObject("ExhibitionPC");
         Object.DontDestroyOnLoad(go);
         go.AddComponent<ExhibitionPCRuntime>();
+    }
+
+    // [게임 종료] 확인 뒤: 실행기(안내판)에 종료 신호를 남기고 PC 프로그램을 끝냄
+    // 빌드 폴더 구조: PeaceMaker_Exhibition\PC\PeaceMaker_PC_Data (= Application.dataPath)
+    //                 PeaceMaker_Exhibition\system\stop.flag  ← 실행기가 0.3초마다 확인 → 모두 끔
+    public static void QuitAll()
+    {
+        try
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string sys = Path.Combine(root, "system");
+            if (Directory.Exists(sys))
+                File.WriteAllText(Path.Combine(sys, "stop.flag"), "quit");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[전시 모드] 종료 신호를 남기지 못했어요: " + e.Message);
+        }
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     // 전시장 다른 기기가 들어오지 못하게, 방화벽 허용 창이 뜨지 않게 (방화벽은 실제 PC에서 확인 필요)
