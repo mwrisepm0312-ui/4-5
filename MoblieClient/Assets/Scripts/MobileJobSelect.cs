@@ -193,6 +193,9 @@ public class MobileJobSelect : MonoBehaviour
     {
         if (!isLocked) return;   // 이미 열렸으면 카드 애니메이션을 다시 틀지 않음
         isLocked = false;
+
+        // [전시 모드] 휴대폰 번호대로 직업 자동 선택 (Assets/Exhibition/Scripts/ExhibitionPhone.cs)
+        if (ExhibitionMode.IsOn) { ExhibitionPhone.AutoPickJob(); return; }
         statusText.text = "직업을 하나 골라 주세요!";
         DOTween.Restart("cardDrop");
     }
@@ -207,6 +210,9 @@ public class MobileJobSelect : MonoBehaviour
 
     public void OnJobRejected(string jobName)
     {
+        // [전시 모드] 다시 연결했을 때 예전 연결이 아직 직업을 잡고 있으면 잠시 뒤 다시 고름
+        if (ExhibitionMode.IsOn) { ExhibitionPhone.RetryPickLater(); return; }
+
         jobPopup.SetActive(false);
         pendingJob = "";
         // 안내는 화면 아래 말풍선으로 (가운데 글자는 카드와 가까워서)

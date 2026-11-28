@@ -80,6 +80,14 @@ public class PCHostUI : MonoBehaviour
         confirmButton.onClick.AddListener(OnConfirmClicked);
         quitButton.onClick.AddListener(OnQuitClicked);
         UpdateCountText();
+
+        // [전시 모드] 인원 선택 없이 4명으로 바로 시작 → 대기 화면의 역할 안내로 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn)
+        {
+            maxPlayers = 4;
+            UpdateCountText();
+            Invoke(nameof(OnConfirmClicked), 0.5f);
+        }
     }
 
     void OnStartClicked()

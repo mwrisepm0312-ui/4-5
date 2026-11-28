@@ -11,7 +11,7 @@ using DG.Tweening;
 // - 내 직업이 쓸 수 있는 카드만 보여 줌 (NFC 규칙과 같음, 4인이면 1장)
 // - 카드를 누르면 NFC로 찍은 것과 똑같이 NFCManager.HandleCardId 로 처리
 // - 끝낸 미션 카드에는 '수사 완료' 도장 (다시 눌러 다시 할 수 있음)
-// - 그림: Resources/ExhibitionCards/card_<forensic|cctv|witness|cyber>.png, stamp_done.png
+// - 그림: Assets/Exhibition/Resources/ExhibitionCards/card_<forensic|cctv|witness|cyber>.png, stamp_done.png
 //   (카드 이름·안내 글자는 그림에 들어 있어 폰트 고정과 무관)
 //
 // 위치: 로비 아래 가운데 파란 카펫 자리 (1920×1080 기준, 아래에서 45)

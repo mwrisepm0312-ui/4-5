@@ -1,0 +1,5 @@
+# 실행기 파일은 Windows 줄바꿈(CRLF)이어야 함 (bat의 goto, PowerShell 5.1)
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.png binary

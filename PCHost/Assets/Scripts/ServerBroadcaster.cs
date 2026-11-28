@@ -36,7 +36,7 @@ public class ServerBroadcaster : MonoBehaviour
     {
         if (isPersistent) return;
 
-        // 전시 모드: 휴대폰 창이 127.0.0.1로 바로 연결하므로 PC 찾기 신호가 필요 없음
+        // [전시 모드] 휴대폰 창이 127.0.0.1로 바로 연결하므로 PC 찾기 신호가 필요 없음
         // (전시장 공유기에 신호를 뿌리지 않게)
         if (ExhibitionMode.IsOn)
         {

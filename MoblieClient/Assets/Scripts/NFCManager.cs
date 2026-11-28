@@ -39,7 +39,7 @@ public class NFCManager : MonoBehaviour
 #else
 #endif
 
-        // 전시 모드(PC 한 대에 휴대폰 창 4개): NFC 대신 화면의 카드를 눌러 미니게임 입장
+        // [전시 모드] (PC 한 대에 휴대폰 창 4개) NFC 대신 화면의 카드를 눌러 미니게임 입장
         if (ExhibitionMode.IsOn)
             ExhibitionCardPanel.Create(this);
     }
