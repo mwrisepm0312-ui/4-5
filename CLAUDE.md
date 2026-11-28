@@ -141,17 +141,17 @@
 | E-11 | 졸업용·전시용을 확실히 나누기 | 전시용 파일을 `Assets/Exhibition/{Scripts,Editor,Resources}`로 옮김(.meta 그대로 → GUID 유지). `ExhibitionMode`: 전시용 빌드(`EXHIBITION_BUILD`) 또는 에디터 테스트에서만 켜짐. `PeaceMakerExhibitionBuild.cs`(두 프로젝트 같음): 이름 다른 exe로 저장소 밖에 빌드 + `Exhibition/Launcher` 복사, 앱 이름은 빌드 뒤 되돌림 |
 | E-6·E-7 | 졸업용과 창 크기·Player.log 섞임 | 전시용 앱 이름이 달라 Windows 저장 위치가 다름 + 실행기가 `-logFile logs\*.txt`, 창 크기 매번 지정 |
 | E-12 | 전시 때 인원 선택 | `PCHostUI` 연결 줄: 전시 모드면 [게임 시작]을 누를 때 인원 선택 창 없이 4명으로 확인 (처음 버전의 0.5초 자동 진행은 2차에서 뺌) |
-| E-13 | 역할 안내 화면 | `ExhibitionRoleIntro`(PC): `WaitingScene` 위에 코드로 덮음. 배경(무대+제목 '오늘의 수사팀'+안내 글), 직업 카드 4장(440×640, x −660/−220/220/660, y −10), 연결 칩(320×70, y −245), [수사 시작!](560×140, y −410), 안내(1500×60, y −510). 연결 표시는 휴대폰이 보내는 `GameManager.ExhibitionHelloServerRpc(번호)`(맨 아래 추가) → `ExhibitionPlayerNumbers`. 4대 모두면 버튼 켜짐(에디터는 1대부터). `WaitingSceneUI`는 전시 모드면 자동 오프닝 안 함 |
+| E-13 | 역할 안내 화면 | `ExhibitionRoleIntro`(PC): `WaitingScene` 위에 코드로 덮음. 배경(무대+제목 '오늘의 수사팀'+안내 글), 직업 카드 4장(440×640, x −660/−220/220/660, y −10), 연결 칩(320×70, y −245), [수사 시작!](500×125, y −400), 안내(1500×60, y −497) — 11/29 검토에서 아래쪽이 빽빽해 조정(카드 아래 27 / 안내 위 19 / 화면 끝 27). 연결 표시는 휴대폰이 보내는 `GameManager.ExhibitionHelloServerRpc(번호)`(맨 아래 추가) → `ExhibitionPlayerNumbers`. 4대 모두면 버튼 켜짐(에디터는 1대부터). `WaitingSceneUI`는 전시 모드면 자동 오프닝 안 함 |
 | E-14 | 직업 자동 선택 | `ExhibitionPhone.AutoPickJob`: 직업 선택이 열리면(`MobileJobSelect.UnlockJobSelect`) 번호대로 선택. 거부되면(예전 연결이 아직 잡고 있음) 3초 뒤 다시 |
 | E-15 | 창 상태 알림·크기 따라가기 | `ExhibitionWindow`(두 프로젝트 같음, Windows 빌드에서만): 내 Unity 창(`UnityWndClass`)을 찾아 제목 바꾸기, 창 크기가 바뀌면 `Screen.SetResolution` |
 | E-16 | 작은 창이 어떤 직업인지 | 폭 800 미만이면 오른쪽 위 직업 이름표(420×100, `Resources/ExhibitionUI/tag_*.png`, 번호 없음) |
 | E-17 | 실행기·안내판 | `전시 시작.bat`(남은 프로그램 정리 → PowerShell 안내판 실행 → 8초 안에 안 켜지면 안내), `전시 종료.bat`, `사용 안내.txt`, `system/PeaceMakerBoard.ps1`, `system/board/*.png`(1920×180 기준 조각 그림, 제목·버튼 normal/active/locked). 위 '화면과 실행기' 참고 |
-| E-18 | 시작 화면이 저절로 넘어가 버튼을 누를 수 없음 / [게임 종료]로 전시를 끄기 | 자동 진행 제거. [게임 종료] → `ExhibitionQuitDialog`(그림 `quit_panel`·`quit_yes`·`quit_no`, "게임을 종료 하시겠습니까?" + "PC와 휴대폰 화면이 모두 꺼져요", 11/29 사용자 요청 문구) → [끝내기] `ExhibitionPC.QuitAll`: `PC_Data/../../system/stop.flag` 남기고 종료 → 안내판이 모두 끔. 에디터에서는 Play만 멈춤 |
+| E-18 | 시작 화면이 저절로 넘어가 버튼을 누를 수 없음 / [게임 종료]로 전시를 끄기 | 자동 진행 제거. [게임 종료] → `ExhibitionQuitDialog`(그림 `quit_panel`·`quit_yes`·`quit_no`, "게임을 종료 하시겠습니까?" + 금색 "사건을 해결해주세요!", 11/29 사용자 요청 문구) → [끝내기] `ExhibitionPC.QuitAll`: `PC_Data/../../system/stop.flag` 남기고 종료 → 안내판이 모두 끔. 에디터에서는 Play만 멈춤 |
 | E-19 | 분할 화면이 경계 없이 붙어 어색함 | 실행기가 맨 뒤에 경계 판(`PMX Frame`, GDI+로 그림, `Enabled=false`)을 깔고 게임 창을 간격 20으로 배치. 쌓는 순서: 경계 판 → 게임 화면 → 안내판 (모두 TOPMOST, 3초마다 다시 맞춤) |
 | E-20 | 게임 중 다른 창을 볼 수 없어 끌 수 없음 | 단축키 Ctrl+Shift+Q(모두 끄기)·Ctrl+Shift+D(잠깐 숨기기/다시 보이기), `사용 안내.txt`에 적음 |
 | E-21 | 휴대폰 창 하나만 꺼질 수 있음 | 전시 모드면 휴대폰 연결 화면 [종료] 버튼 숨김 (`MobileClientUI` 연결 줄) |
 | M-80 | 클리어한 미니게임을 다시 할 수 있음 (졸업용 NFC·전시용 카드 모두) | `NFCManager.HandleCardId`: 직업 확인 뒤 `IsCleared(tagId)`(`DataManager.ClearedMissions`)면 말풍선 "증거를 이미 찾았어요.\n다른 수사를 해 보세요"(폰트에 있는 글자만, '마쳤어요'는 '쳤'이 없어서 안 씀) + 진동. 전시 카드는 어둡게, 누르면 흔들림 + 같은 안내. 한 판이 끝나면 `ClearedMissions`가 비워져 다음 판은 다시 가능 |
-| — | 그림 도구 | `/home/claude/tools/make_ex3_assets.py`(대화 기록, 미리 보기와 같은 그리기 함수) |
+| — | 그림 도구 | `/home/claude/tools/make_ex3_assets.py`(대화 기록, 미리 보기와 같은 그리기 함수). 안내판 얼굴 동그라미 위치: 현장감식관 (0.365, 0.33)·CCTV (0.72, 0.37)·목격자 (0.33, 0.33)·사이버 (0.40, 0.40) — 현장감식관은 11/29 검토에서 뒷머리가 보여 고침 |
 
 ### PR #17 (#15·#16 테스트 결과 수정)
 | 번호 | 내용 | 방법 |

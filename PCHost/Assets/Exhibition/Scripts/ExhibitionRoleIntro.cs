@@ -24,8 +24,8 @@ public class ExhibitionRoleIntro : MonoBehaviour
     private static readonly float[] CardX = { -660f, -220f, 220f, 660f };
     private const float CardY = -10f;
     private const float ChipY = -245f;
-    private const float ButtonY = -410f;
-    private const float TipY = -510f;
+    private const float ButtonY = -400f;   // 카드 아래 27 / 안내 글 위 19 / 화면 끝 27 간격 (11/29 검토 후 조정)
+    private const float TipY = -497f;
 
     private Action onStart;
     private readonly Image[] chips = new Image[4];
@@ -89,7 +89,7 @@ public class ExhibitionRoleIntro : MonoBehaviour
             card.transform.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetDelay(0.1f + i * 0.08f).SetLink(card.gameObject);
         }
 
-        buttonImage = NewImage(root, "StartButton", btnOff, new Vector2(0, ButtonY), new Vector2(560, 140));
+        buttonImage = NewImage(root, "StartButton", btnOff, new Vector2(0, ButtonY), new Vector2(500, 125));   // 그림 560×140과 같은 비율
         buttonImage.raycastTarget = true;
         button = buttonImage.gameObject.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
