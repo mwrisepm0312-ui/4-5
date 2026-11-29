@@ -41,10 +41,12 @@ public class PCHostUI : MonoBehaviour
             titleText.DOText(title, 1.5f).SetEase(Ease.Linear);
         }
 
+        // 시작 화면을 떠나 버튼이 사라지면 같이 멈추게 (SetLink). 예전에는 다음 화면에서 DOTween 오류가 1줄 났음 (P-79)
         startButton.transform
             .DOLocalMoveY(startButton.transform.localPosition.y + 20f, 0.8f)
             .SetEase(Ease.InOutSine)
-            .SetLoops(-1, LoopType.Yoyo);
+            .SetLoops(-1, LoopType.Yoyo)
+            .SetLink(startButton.gameObject);
 
         quitBaseY = quitButton.transform.localPosition.y;
 
@@ -70,7 +72,8 @@ public class PCHostUI : MonoBehaviour
             quitFloatTween?.Kill();
             quitButton.transform
                 .DOLocalMoveY(quitBaseY, 0.15f)
-                .SetEase(Ease.OutSine);
+                .SetEase(Ease.OutSine)
+                .SetLink(quitButton.gameObject);
         });
         trigger.triggers.Add(exitEntry);
 

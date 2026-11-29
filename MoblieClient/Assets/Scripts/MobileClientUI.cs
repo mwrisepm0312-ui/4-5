@@ -63,8 +63,10 @@ public class MobileClientUI : MonoBehaviour
         // 수사 도중 연결이 끊겨 돌아온 경우에는 모은 증거를 그대로 둠
         // (한 판이 끝나 돌아온 경우나 처음 켠 경우에만 초기화)
         bool resume = false;
+        bool roundJustEnded = false;   // [전시 모드] 한 판이 끝나 돌아온 경우 (E-23)
         if (DataManager.Instance != null)
         {
+            roundJustEnded = DataManager.Instance.RoundEnded;
             resume = DataManager.Instance.ReconnectPending && !DataManager.Instance.RoundEnded;
             if (!resume)
             {
@@ -161,7 +163,9 @@ public class MobileClientUI : MonoBehaviour
             statusText.text = ExhibitionWaitText;
             connectButton.gameObject.SetActive(false);
             quitButton.gameObject.SetActive(false);   // 휴대폰 창 하나만 꺼지지 않게 (전시 종료는 PC 시작 화면에서)
-            ScheduleExhibitionConnect(0.5f);
+            // 한 판이 끝나 돌아온 직후에는 PC가 2초 뒤 서버를 닫으므로, 그 전에 다시 붙지 않게 5초 기다림 (E-23)
+            // (바로 붙으면 끝나 가는 판의 직업 선택에 들어갔다가 '연결이 끊겼어요'로 튕겨 나왔음)
+            ScheduleExhibitionConnect(roundJustEnded ? 5f : 0.5f);
         }
     }
 

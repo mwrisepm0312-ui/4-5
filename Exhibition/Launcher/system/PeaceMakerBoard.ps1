@@ -14,6 +14,8 @@
 #            → system\stop.flag 를 보면 모두 끄고 끝냄
 #  - 잠깐 숨기기: 단축키 Ctrl+Shift+D (한 번 더 누르면 다시 보임)
 #  - 기록: logs\launcher.txt
+#  - 창 순서(앞뒤)는 상태가 바뀔 때만 맞춤. 3초마다는 자리·크기가 틀어진 창만 바로잡고 순서는 건드리지 않음
+#    (예전에는 3초마다 경계 판을 맨 앞으로 올렸다가 게임 화면을 다시 올려서 화면 전체가 번쩍였음, E-24)
 #
 # 1920×1080 기준: 화면 사이 간격 20, PC·큰 휴대폰 930×523, 작은 휴대폰 613×345, 안내판 152
 #                 (모든 게임 화면 16:9 유지, 다른 해상도는 비율대로)
@@ -53,6 +55,17 @@ public static class PmxWin
     [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enable);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+
+    [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
+
+    // 창이 이미 그 자리·크기에 있는지
+    public static bool IsAt(IntPtr h, int x, int y, int w, int hh)
+    {
+        RECT r;
+        if (!GetWindowRect(h, out r)) return false;
+        return r.L == x && r.T == y && (r.R - r.L) == w && (r.B - r.T) == hh;
+    }
 
     // 제목이 "PMX " 로 시작하는 창 (제목 → 창)
     public static Dictionary<string, IntPtr> FindAll()
@@ -166,11 +179,17 @@ function Start-Game([string]$key) {
 $HWND_TOPMOST   = [IntPtr](-1)
 $HWND_NOTOPMOST = [IntPtr](-2)
 $SWP_FLAGS      = 0x0010 -bor 0x0040   # 창을 활성화하지 않음 + 보이기
+$SWP_NOZORDER   = 0x0004               # 앞뒤 순서는 그대로
 
-function Place([IntPtr]$h, $r, [bool]$top) {
-    $after = $HWND_NOTOPMOST
-    if ($top) { $after = $HWND_TOPMOST }
-    [PmxWin]::SetWindowPos($h, $after, $r[0], $r[1], $r[2], $r[3], $SWP_FLAGS) | Out-Null
+# 자리·크기 맞추기
+#   $after  : 이 창을 어디에 둘지 (TOPMOST = 맨 앞 / NOTOPMOST / 다른 창 핸들 = 그 창 바로 뒤)
+#   $restack: $true 면 앞뒤 순서까지 맞춤, $false 면 자리·크기만 (이미 맞으면 아무것도 안 함 → 깜빡임 없음)
+function Place([IntPtr]$h, $r, [IntPtr]$after, [bool]$restack) {
+    if ($restack) {
+        [PmxWin]::SetWindowPos($h, $after, $r[0], $r[1], $r[2], $r[3], $SWP_FLAGS) | Out-Null
+    } elseif (-not [PmxWin]::IsAt($h, $r[0], $r[1], $r[2], $r[3])) {
+        [PmxWin]::SetWindowPos($h, [IntPtr]::Zero, $r[0], $r[1], $r[2], $r[3], ($SWP_FLAGS -bor $SWP_NOZORDER)) | Out-Null
+    }
 }
 
 # ── 경계 배경 판 (분할 화면 뒤에 깔리는 남색 판 + 화면마다 금색 테두리) ──
@@ -358,38 +377,54 @@ function Tick {
     if ($pcState -eq 'split') { $mode = 'split' }
     $script:locked = ($mode -eq 'split') -and ($phState[$script:active] -eq 'mini')
 
-    # 바뀐 것이 있을 때 + 3초마다 한 번 다시 맞춤 (누가 창을 움직여도 돌아오게)
+    # 바뀐 것이 있을 때: 앞뒤 순서까지 다시 맞춤
+    # 3초마다: 자리·크기가 틀어진 창만 바로잡음 (순서는 그대로 → 깜빡이지 않음)
     $script:tickCount++
-    $sig = "$mode|$($script:active)|$($script:locked)|$($ph.Count)|$pc"
-    if ($sig -ne $script:lastSig -or $script:tickCount -ge 10) {
-        if ($sig -ne $script:lastSig) { Log "상태 $sig" }
+    $sig = "$mode|$($script:active)|$($script:locked)|$($ph.Count)|$pc|" + (($ph.Keys | Sort-Object | ForEach-Object { $ph[$_] }) -join ',')
+    if ($sig -ne $script:lastSig) {
+        $short = (($sig -split '\|')[0..4]) -join '|'
+        Log "상태 $short"
         $script:lastSig = $sig
         $script:tickCount = 0
-        Apply $mode $pc $ph
+        Apply $mode $pc $ph $true
+    } elseif ($script:tickCount -ge 10) {
+        $script:tickCount = 0
+        Apply $mode $pc $ph $false
     }
     if ($mode -eq 'split') { Update-Board }
 }
 
-function Apply($mode, [IntPtr]$pc, $ph) {
+function Apply($mode, [IntPtr]$pc, $ph, [bool]$restack) {
     if ($mode -eq 'full') {
         # PC가 모니터 전체. 휴대폰은 뒤에서 분할 자리에 대기 (누를 수 없음), 경계 판·안내판 숨김
         if ($form.Visible) { $form.Hide() }
         if ($frame.Visible) { $frame.Hide() }
         foreach ($n in 1..4) {
-            if ($ph.ContainsKey($n)) { Place $ph[$n] (Get-PhoneRect $n) $false; [PmxWin]::EnableWindow($ph[$n], $false) | Out-Null }
+            if ($ph.ContainsKey($n)) { Place $ph[$n] (Get-PhoneRect $n) $HWND_NOTOPMOST $restack; [PmxWin]::EnableWindow($ph[$n], $false) | Out-Null }
         }
-        if ($pc -ne [IntPtr]::Zero) { Place $pc $RectFull $true; [PmxWin]::EnableWindow($pc, $true) | Out-Null }
+        if ($pc -ne [IntPtr]::Zero) { Place $pc $RectFull $HWND_TOPMOST $restack; [PmxWin]::EnableWindow($pc, $true) | Out-Null }
     } else {
-        # 분할 화면: 맨 뒤 경계 판 → 게임 화면들 → 안내판 순서로 맨 위에 쌓음
-        if (-not $frame.Visible) { $frame.Show() }
-        Place $frame.Handle $RectFull $true
+        # 분할 화면. 앞뒤 순서: 안내판·게임 화면들(맨 앞) > 경계 판(그 바로 뒤)
+        # 게임 화면을 먼저 맨 앞에 올리고, 경계 판은 가장 아래 게임 화면 '바로 뒤'에 끼워 넣음
+        # → 경계 판이 게임 화면보다 앞에 오는 순간이 없음 (예전처럼 번쩍이지 않음)
+        if (-not $frame.Visible) { $frame.Show(); $restack = $true }
+        if (-not $form.Visible) { $form.Show(); $restack = $true }
+        $lowest = [IntPtr]::Zero    # 가장 먼저 맨 앞에 올린 게임 화면 = 게임 화면 중 가장 아래
         # 조작 중인 휴대폰만 누를 수 있음. 미니게임 중이면 PC도 잠금
-        if ($pc -ne [IntPtr]::Zero) { Place $pc $RectPC $true; [PmxWin]::EnableWindow($pc, (-not $script:locked)) | Out-Null }
-        foreach ($n in 1..4) {
-            if ($ph.ContainsKey($n)) { Place $ph[$n] (Get-PhoneRect $n) $true; [PmxWin]::EnableWindow($ph[$n], ($n -eq $script:active)) | Out-Null }
+        if ($pc -ne [IntPtr]::Zero) {
+            Place $pc $RectPC $HWND_TOPMOST $restack; [PmxWin]::EnableWindow($pc, (-not $script:locked)) | Out-Null
+            $lowest = $pc
         }
-        if (-not $form.Visible) { $form.Show() }
-        Place $form.Handle $RectBoard $true
+        foreach ($n in 1..4) {
+            if ($ph.ContainsKey($n)) {
+                Place $ph[$n] (Get-PhoneRect $n) $HWND_TOPMOST $restack; [PmxWin]::EnableWindow($ph[$n], ($n -eq $script:active)) | Out-Null
+                if ($lowest -eq [IntPtr]::Zero) { $lowest = $ph[$n] }
+            }
+        }
+        Place $form.Handle $RectBoard $HWND_TOPMOST $restack
+        $behind = $HWND_TOPMOST
+        if ($lowest -ne [IntPtr]::Zero) { $behind = $lowest }
+        Place $frame.Handle $RectFull $behind $restack
     }
 }
 
