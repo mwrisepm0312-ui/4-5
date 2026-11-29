@@ -63,8 +63,10 @@ public class MobileClientUI : MonoBehaviour
         // 수사 도중 연결이 끊겨 돌아온 경우에는 모은 증거를 그대로 둠
         // (한 판이 끝나 돌아온 경우나 처음 켠 경우에만 초기화)
         bool resume = false;
+        bool roundJustEnded = false;   // [전시 모드] 한 판이 끝나 돌아온 경우 (E-23)
         if (DataManager.Instance != null)
         {
+            roundJustEnded = DataManager.Instance.RoundEnded;
             resume = DataManager.Instance.ReconnectPending && !DataManager.Instance.RoundEnded;
             if (!resume)
             {
@@ -153,22 +155,25 @@ public class MobileClientUI : MonoBehaviour
 
         Debug.Log("[Mobile] MobileClientUI 초기화 완료");
 
-        // 전시 모드: [연결]을 누르지 않아도 같은 PC의 PC 프로그램에 바로 연결
+        // [전시 모드] [연결]을 누르지 않아도 같은 PC의 PC 프로그램에 바로 연결
         // 버튼은 누를 일이 없어서 숨김 (꺼진 버튼이 '이미 눌린 것'처럼 보이던 문제, E-10)
         // 처음 켤 때와 한 판이 끝나 돌아왔을 때 모두 같은 화면
         if (ExhibitionMode.IsOn)
         {
             statusText.text = ExhibitionWaitText;
             connectButton.gameObject.SetActive(false);
-            ScheduleExhibitionConnect(0.5f);
+            quitButton.gameObject.SetActive(false);   // 휴대폰 창 하나만 꺼지지 않게 (전시 종료는 PC 시작 화면에서)
+            // 한 판이 끝나 돌아온 직후에는 PC가 2초 뒤 서버를 닫으므로, 그 전에 다시 붙지 않게 5초 기다림 (E-23)
+            // (바로 붙으면 끝나 가는 판의 직업 선택에 들어갔다가 '연결이 끊겼어요'로 튕겨 나왔음)
+            ScheduleExhibitionConnect(roundJustEnded ? 5f : 0.5f);
         }
     }
 
-    // 전시 모드에서 PC가 게임을 시작하기를 기다리는 동안 보이는 글자 (폰트에 이미 있는 글자만)
+    // [전시 모드]에서 PC가 게임을 시작하기를 기다리는 동안 보이는 글자 (폰트에 이미 있는 글자만)
     private const string ExhibitionWaitText = "PC를 기다리는 중이에요";
 
     // ──────────────────────────────────────
-    // 전시 모드 자동 연결
+    // [전시 모드] 자동 연결
     // PC를 찾는 신호(8888)는 한 PC에서 프로그램 하나만 받을 수 있어
     // 휴대폰 창이 여러 개면 서로 충돌함 → 찾지 않고 127.0.0.1로 바로 연결.
     // PC 프로그램이 아직 안 켜졌으면 2초마다 다시 시도.
@@ -354,7 +359,7 @@ public class MobileClientUI : MonoBehaviour
         switch (args.ConnectionState)
         {
             case LocalConnectionState.Starting:
-                // 전시 모드는 2초마다 조용히 다시 시도하므로 글자가 바뀌지 않게
+                // [전시 모드]는 2초마다 조용히 다시 시도하므로 글자가 바뀌지 않게
                 statusText.text = ExhibitionMode.IsOn ? ExhibitionWaitText : "연결하는 중...";
                 break;
 
@@ -377,7 +382,7 @@ public class MobileClientUI : MonoBehaviour
                 // 씬 복귀 직후 오는 Stopped는 무시 (connecting=false이고 sceneLoaded=false인 초기 상태)
                 if (connecting && !sceneLoaded && ExhibitionMode.IsOn)
                 {
-                    // 전시 모드: PC 프로그램이 아직 준비 전 → 조용히 다시 시도
+                    // [전시 모드] PC 프로그램이 아직 준비 전 → 조용히 다시 시도
                     statusText.text = ExhibitionWaitText;
                     connecting = false;
                     ScheduleExhibitionConnect(2f);

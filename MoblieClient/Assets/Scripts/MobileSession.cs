@@ -31,15 +31,8 @@ public class MobileSession : MonoBehaviour
         // 안드로이드 기본값은 30fps라 애니메이션이 뚝뚝 끊겨 보임 → 60fps (M-68)
         Application.targetFrameRate = 60;
 
-        // 전시 모드: 휴대폰 창 4개가 동시에 떠 있으므로
-        //  - 마우스로 선택하지 않은 창도 멈추지 않게 (멈추면 15초 뒤 연결이 끊김)
-        //  - PC 한 대가 창 5개를 그리므로 30fps로 부담을 줄임
-        // (안드로이드에서는 전시 모드가 켜지지 않으므로 원래대로)
-        if (ExhibitionMode.IsOn)
-        {
-            Application.runInBackground = true;
-            Application.targetFrameRate = 30;
-        }
+        // [전시 모드] 창 4개 동시 실행·30fps·직업 이름표 등 (Assets/Exhibition/Scripts/ExhibitionPhone.cs)
+        if (ExhibitionMode.IsOn) ExhibitionPhone.Init();
 
         if (instance != null) return;
         var go = new GameObject("MobileSession");

@@ -10,8 +10,8 @@ using DG.Tweening;
 // - 씬은 고치지 않고 코드로 로비 화면에 붙임
 // - 내 직업이 쓸 수 있는 카드만 보여 줌 (NFC 규칙과 같음, 4인이면 1장)
 // - 카드를 누르면 NFC로 찍은 것과 똑같이 NFCManager.HandleCardId 로 처리
-// - 끝낸 미션 카드에는 '수사 완료' 도장 (다시 눌러 다시 할 수 있음)
-// - 그림: Resources/ExhibitionCards/card_<forensic|cctv|witness|cyber>.png, stamp_done.png
+// - 끝낸 미션 카드에는 '수사 완료' 도장 + 어둡게, 다시 누르면 안내만 (다시 할 수 없음, M-80)
+// - 그림: Assets/Exhibition/Resources/ExhibitionCards/card_<forensic|cctv|witness|cyber>.png, stamp_done.png
 //   (카드 이름·안내 글자는 그림에 들어 있어 폰트 고정과 무관)
 //
 // 위치: 로비 아래 가운데 파란 카펫 자리 (1920×1080 기준, 아래에서 45)
@@ -110,6 +110,7 @@ public class ExhibitionCardPanel : MonoBehaviour
             var img = cardGo.GetComponent<Image>();
             img.sprite = Resources.Load<Sprite>("ExhibitionCards/card_" + card.Key);
             img.preserveAspect = true;
+            if (cleared) img.color = new Color(0.72f, 0.72f, 0.76f);   // 끝낸 카드는 어둡게 (다시 할 수 없음)
             if (img.sprite == null)
                 Debug.LogWarning($"[전시 모드] 카드 그림이 없어요: ExhibitionCards/card_{card.Key}");
 
@@ -119,7 +120,10 @@ public class ExhibitionCardPanel : MonoBehaviour
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
             btn.colors = colors;
             string id = card.Id;
-            btn.onClick.AddListener(() => OnCardClicked(crt, id));
+            if (cleared)
+                btn.onClick.AddListener(() => OnClearedCardClicked(crt, id));
+            else
+                btn.onClick.AddListener(() => OnCardClicked(crt, id));
             buttons.Add(btn);
 
             if (cleared && stamp != null)
@@ -161,6 +165,16 @@ public class ExhibitionCardPanel : MonoBehaviour
             entering = false;
             foreach (var b in buttons) if (b != null) b.interactable = true;
         }));
+    }
+
+    // 이미 끝낸 카드: 살짝 흔들고 안내만 (NFCManager가 "증거를 이미 찾았어요" 말풍선)
+    void OnClearedCardClicked(RectTransform card, string id)
+    {
+        if (entering) return;
+        card.DOKill(true);
+        card.localRotation = Quaternion.identity;
+        tweens.Add(card.DOShakeRotation(0.35f, new Vector3(0f, 0f, 6f), 14, 0f));
+        nfc.HandleCardId(id);
     }
 
     void OnDestroy()

@@ -31,6 +31,11 @@ public class GameManager : NetworkBehaviour
     public override void OnStartClient()
     {
         base.OnStartClient();
+#if MOBILE_CLIENT
+        // [전시 모드] 이 휴대폰 창이 몇 번인지 PC에 알림 (역할 안내 화면의 연결 표시용)
+        if (ExhibitionMode.IsOn)
+            ExhibitionHelloServerRpc(Mathf.Clamp(ExhibitionMode.PlayerNumber, 1, 4));
+#endif
     }
 
     [ServerRpc(RequireOwnership = false)]
@@ -159,6 +164,8 @@ public class GameManager : NetworkBehaviour
 
     public void OnClientDisconnected(int clientId)
     {
+        ExhibitionPlayerNumbers.Remove(clientId);   // [전시 모드] 역할 안내 화면의 연결 표시
+
         if (clientJobs.ContainsKey(clientId))
         {
             string jobName = clientJobs[clientId];
@@ -353,4 +360,20 @@ public class GameManager : NetworkBehaviour
         MobileSession.ShowBlocking("수사 끝!", "PC 화면을 봐 주세요");
     }
 #endif
+
+    // ──────────────────────────────────────
+    // [전시 모드] 휴대폰 창 번호 알리기 (휴대폰 → PC)
+    // 역할 안내 화면에서 몇 번 휴대폰(직업)이 연결됐는지 보여 주기 위해
+    // 새 RPC는 기존 RPC 순서가 바뀌지 않게 항상 맨 아래에 추가
+    // ──────────────────────────────────────
+    // 서버(PC)에서만 채워짐: 연결 번호(ClientId) → 휴대폰 창 번호(1~4)
+    public readonly Dictionary<int, int> ExhibitionPlayerNumbers = new Dictionary<int, int>();
+
+    [ServerRpc(RequireOwnership = false)]
+    public void ExhibitionHelloServerRpc(int playerNumber, NetworkConnection sender = null)
+    {
+        if (sender == null) return;
+        ExhibitionPlayerNumbers[sender.ClientId] = playerNumber;
+        Debug.Log($"[전시 모드] 휴대폰 {playerNumber} 연결 (ClientId {sender.ClientId})");
+    }
 }

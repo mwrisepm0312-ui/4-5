@@ -4,16 +4,17 @@ using UnityEngine;
 // 전시 모드 (PC 한 대에서 PC 화면 + 휴대폰 창 4개를 마우스로 체험)
 //
 // ※ 이 파일은 PC·모바일 두 프로젝트에서 글자 하나까지 같아야 함
+// ※ 전시용 코드·그림은 모두 Assets/Exhibition 폴더에 있음 (졸업용 파일에는 [전시 모드] 표시가 붙은 연결 몇 줄만)
 //
 // 켜지는 경우는 두 가지뿐:
-//  1) Windows 빌드를 실행할 때 "-exhibition" 을 붙인 경우 (전시 실행기가 붙여 줌)
-//  2) Unity 에디터에서 "PeaceMaker → 전시 모드 테스트" 메뉴를 켠 경우 (그 프로젝트에서만)
+//  1) 'PeaceMaker → 전시용 빌드' 메뉴로 만든 Windows 프로그램 (EXHIBITION_BUILD 표시가 붙어 빌드됨)
+//     → 이름부터 다른 프로그램(PeaceMaker_PC.exe / PeaceMaker_Phone.exe, '피스메이커 전시 …')
+//  2) Unity 에디터에서 'PeaceMaker → 전시 모드 테스트' 메뉴를 켠 경우 (그 프로젝트에서만)
 //
-// 안드로이드 휴대폰에서는 절대 켜지지 않음 → 원래 게임은 그대로
-// 그냥 더블클릭해서 실행한 PC 프로그램도 꺼진 상태 → 원래 게임은 그대로
+// 졸업용 빌드(안드로이드 휴대폰 앱, 그냥 Build로 만든 PC 프로그램)에서는
+// -exhibition 을 붙여 실행해도 절대 켜지지 않음 → 원래 게임은 그대로
 //
-// 실행 인자
-//  -exhibition   전시 모드 켜기
+// 실행 인자 (전시용 빌드에서만 의미 있음, 실행기가 붙여 줌)
 //  -player N     휴대폰 창 번호 (1~4). PC 프로그램은 0
 // ─────────────────────────────────────────────
 public static class ExhibitionMode
@@ -21,6 +22,13 @@ public static class ExhibitionMode
     // 전시 모드에서 휴대폰 창이 바로 연결하는 주소 (같은 PC)
     public const string ServerAddress = "127.0.0.1";
     public const int ServerPort = 7770;
+
+    // 전시용 빌드로 만든 프로그램인지 (빌드할 때 정해짐)
+#if EXHIBITION_BUILD
+    public const bool IsExhibitionBuild = true;
+#else
+    public const bool IsExhibitionBuild = false;
+#endif
 
     private static bool initialized = false;
     private static bool isOn = false;
@@ -45,14 +53,13 @@ public static class ExhibitionMode
         isOn = false;
         playerNumber = 0;
 
-#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+#if EXHIBITION_BUILD && UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // 전시용 빌드: 항상 전시 모드
+        isOn = true;
         string[] args = System.Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length; i++)
         {
-            string a = args[i].ToLowerInvariant();
-            if (a == "-exhibition")
-                isOn = true;
-            else if (a == "-player" && i + 1 < args.Length && int.TryParse(args[i + 1], out int n))
+            if (args[i].ToLowerInvariant() == "-player" && i + 1 < args.Length && int.TryParse(args[i + 1], out int n))
                 playerNumber = Mathf.Clamp(n, 0, 4);
         }
 #endif

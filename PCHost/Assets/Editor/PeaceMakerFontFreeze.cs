@@ -11,6 +11,9 @@
 //     + 다른 프로젝트에서 네트워크로 받아 화면에 보여 주는 글자(증거 이름, 아래 NetworkTexts)
 //  2) 폰트를 비우고 그 글자들만 미리 그려 넣음
 //  3) 폰트를 '고정(Static)'으로 바꿈 → 이후에는 실행해도 폰트 파일이 바뀌지 않음
+//  4) 글자 그림 여백(padding)을 AtlasPadding 으로 맞춤 (P-80)
+//     예전 여백 4(84 크기의 5%)는 글자가 화면에서 약 15픽셀보다 작아지면 글자마다 회색 네모가 비쳐 보였음
+//     (전시용 분할 화면의 작은 창에서 사건 메모·목격자 안내 글자). 14로 넓혀 9픽셀까지 깨끗하게
 //
 // 주의
 //  - 고정 후 새로 쓰는 글자(문구 추가·변경)는 □ 로 보일 수 있음 → 문구를 바꾼 뒤 이 메뉴를 한 번 더 실행
@@ -27,6 +30,10 @@ using UnityEngine;
 public static class PeaceMakerFontFreeze
 {
     private const string FontPath = "Assets/TextMesh Pro/Fonts/Maplestory Bold SDF.asset";
+
+    // 글자 그림 여백 (84 크기 기준 약 17%). 머티리얼의 _GradientScale 은 여백 + 1 이어야 함
+    // 글자 배치(크기·줄 간격)는 바뀌지 않고, 작은 글자 가장자리만 깨끗해짐
+    private const int AtlasPadding = 14;
 
     // 휴대폰에서 만들어 PC로 보내는 증거 이름 (PC 용의자 선택 화면에 그대로 보임)
     // PC 프로젝트 안에는 이 글자가 없어서, 예전에는 '회·퇴·근·움·외·매·닥' 이 □ 로 보였음
@@ -68,6 +75,11 @@ public static class PeaceMakerFontFreeze
         so.FindProperty("m_AtlasPopulationMode").intValue = 1;   // 1 = Dynamic
         var multi = so.FindProperty("m_IsMultiAtlasTexturesEnabled");
         if (multi != null) multi.boolValue = true;
+        // 글자 그림 여백 (P-80) — 다시 그리기 전에 바꿔야 새 여백으로 그려짐
+        var padding = so.FindProperty("m_AtlasPadding");
+        if (padding != null) padding.intValue = AtlasPadding;
+        var creationPadding = so.FindProperty("m_CreationSettings.padding");
+        if (creationPadding != null) creationPadding.intValue = AtlasPadding;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         // 2) 비우고 필요한 글자만 다시 그림
@@ -79,14 +91,22 @@ public static class PeaceMakerFontFreeze
         so.FindProperty("m_AtlasPopulationMode").intValue = 0;   // 0 = Static
         so.ApplyModifiedPropertiesWithoutUndo();
 
+        // 4) 머티리얼을 새 여백에 맞춤 (_GradientScale = 여백 + 1, 굵기·외곽선 비율 다시 계산)
+        if (font.material != null)
+        {
+            font.material.SetFloat(ShaderUtilities.ID_GradientScale, AtlasPadding + 1);
+            ShaderUtilities.UpdateShaderRatios(font.material);
+            EditorUtility.SetDirty(font.material);
+        }
+
         EditorUtility.SetDirty(font);
         AssetDatabase.SaveAssets();
 
         // 폰트에 없는 글자(이모지 등)는 보고만 함 (게임 화면에는 쓰지 않는 디버그 로그용이 대부분)
         string missingShown = string.IsNullOrEmpty(missing) ? "없음" : new string(missing.Distinct().ToArray());
-        Debug.Log($"[폰트 고정] 글자 {characters.Length}개 고정 완료. 폰트에 없는 글자: {missingShown}");
+        Debug.Log($"[폰트 고정] 글자 {characters.Length}개 고정 완료 (여백 {AtlasPadding}). 폰트에 없는 글자: {missingShown}");
         EditorUtility.DisplayDialog("폰트 고정",
-            $"완료했어요.\n글자 {characters.Length}개를 넣고 고정했어요.\n\n폰트에 없는 글자: {missingShown}\n\n" +
+            $"완료했어요.\n글자 {characters.Length}개를 넣고 고정했어요. (글자 여백 {AtlasPadding})\n\n폰트에 없는 글자: {missingShown}\n\n" +
             "이제 'Maplestory Bold SDF' 파일을 커밋해 주세요.", "확인");
     }
 
@@ -110,9 +130,9 @@ public static class PeaceMakerFontFreeze
             }
         }
 
-        // 스크립트 안의 문자열 ("..." 사이)
+        // 스크립트 안의 문자열 ("..." 사이) — [전시 모드] 전시용 스크립트(Assets/Exhibition)도 포함
         var literal = new Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
-        foreach (string dir in new[] { "Assets/Scripts", "Assets/Editor" })
+        foreach (string dir in new[] { "Assets/Scripts", "Assets/Editor", "Assets/Exhibition" })
         {
             if (!Directory.Exists(dir)) continue;
             foreach (string path in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))

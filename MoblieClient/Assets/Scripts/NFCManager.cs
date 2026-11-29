@@ -39,7 +39,7 @@ public class NFCManager : MonoBehaviour
 #else
 #endif
 
-        // 전시 모드(PC 한 대에 휴대폰 창 4개): NFC 대신 화면의 카드를 눌러 미니게임 입장
+        // [전시 모드] (PC 한 대에 휴대폰 창 4개) NFC 대신 화면의 카드를 눌러 미니게임 입장
         if (ExhibitionMode.IsOn)
             ExhibitionCardPanel.Create(this);
     }
@@ -83,7 +83,25 @@ public class NFCManager : MonoBehaviour
             return;
         }
 
+        // 이미 끝낸(증거를 얻은) 미니게임은 다시 하지 않음 — NFC·전시용 카드 버튼 모두 (M-80)
+        if (IsCleared(tagId))
+        {
+            Debug.Log($"이미 끝낸 미니게임: {tagId}");
+            ShowToast("증거를 이미 찾았어요.\n다른 수사를 해 보세요");
+            return;
+        }
+
         LoadScene(targetScene);
+    }
+
+    // 이 카드의 미니게임을 이미 클리어했는지 (DataManager.ClearedMissions, 한 판이 끝나면 비워짐)
+    public static bool IsCleared(string tagId)
+    {
+        var dm = DataManager.Instance;
+        if (dm == null || dm.ClearedMissions == null) return false;
+        foreach (var c in AllCards)
+            if (c.Id == tagId) return dm.ClearedMissions.Contains(c.Mission);
+        return false;
     }
 
     // ──────────────────────────────────────

@@ -41,10 +41,12 @@ public class PCHostUI : MonoBehaviour
             titleText.DOText(title, 1.5f).SetEase(Ease.Linear);
         }
 
+        // 시작 화면을 떠나 버튼이 사라지면 같이 멈추게 (SetLink). 예전에는 다음 화면에서 DOTween 오류가 1줄 났음 (P-79)
         startButton.transform
             .DOLocalMoveY(startButton.transform.localPosition.y + 20f, 0.8f)
             .SetEase(Ease.InOutSine)
-            .SetLoops(-1, LoopType.Yoyo);
+            .SetLoops(-1, LoopType.Yoyo)
+            .SetLink(startButton.gameObject);
 
         quitBaseY = quitButton.transform.localPosition.y;
 
@@ -70,7 +72,8 @@ public class PCHostUI : MonoBehaviour
             quitFloatTween?.Kill();
             quitButton.transform
                 .DOLocalMoveY(quitBaseY, 0.15f)
-                .SetEase(Ease.OutSine);
+                .SetEase(Ease.OutSine)
+                .SetLink(quitButton.gameObject);
         });
         trigger.triggers.Add(exitEntry);
 
@@ -84,6 +87,9 @@ public class PCHostUI : MonoBehaviour
 
     void OnStartClicked()
     {
+        // [전시 모드] 인원 선택 창 없이 4명으로 바로 시작 → 대기 화면의 역할 안내로 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn) { maxPlayers = 4; UpdateCountText(); OnConfirmClicked(); return; }
+
         dimBG.SetActive(true);
         popupPanel.SetActive(true);
     }
@@ -129,6 +135,9 @@ public class PCHostUI : MonoBehaviour
 
     void OnQuitClicked()
     {
+        // [전시 모드] "정말 끝낼까요?" 확인 뒤 PC·휴대폰·안내판을 모두 끔 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn) { ExhibitionQuitDialog.Show(); return; }
+
         if (InstanceFinder.IsServerStarted)
             InstanceFinder.ServerManager.StopConnection(true);
 

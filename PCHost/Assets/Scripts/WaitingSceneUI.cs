@@ -32,6 +32,10 @@ public class WaitingSceneUI : MonoBehaviour
         }
 
         UpdateUI();
+
+        // [전시 모드] 역할 안내 화면을 덮고, [수사 시작!]을 눌러야 오프닝 시작 (Assets/Exhibition)
+        if (ExhibitionMode.IsOn)
+            ExhibitionRoleIntro.Show(() => StartCoroutine(LoadOpening()));
     }
 
     void OnClientConnected(NetworkConnection conn,
@@ -47,7 +51,7 @@ public class WaitingSceneUI : MonoBehaviour
 
             StartCoroutine(LoadJobSelectScene(conn));
 
-            if (connectedCount >= maxPlayers)
+            if (connectedCount >= maxPlayers && !ExhibitionMode.IsOn)   // [전시 모드]는 역할 안내의 [수사 시작!]으로
                 StartCoroutine(LoadOpening());
         }
         else if (args.ConnectionState == FishNet.Transporting.RemoteConnectionState.Stopped)
