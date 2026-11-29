@@ -158,7 +158,7 @@
 | P-78 | 검거 엔딩에서 빨강·파랑·보라 둥근 점이 아래에서 올라갔다 떨어지기를 반복 (졸업용·전시용 공통) | 정체: `ArrestScene/ConfettiEffect` 파티클(시작 색 파랑~빨강 무작위 → 보라 포함, 위로 속도 6 + 중력 0.8, 5초 반복, 기본 둥근 입자). PR #13(P-58)에서 Order in Layer 10으로 올려 UI 위에 보이게 된 것. 사용자 요청으로 오브젝트를 꺼 둠(`m_IsActive: 0`, 1줄). **진짜 폭죽은 `FXManager` 아래 Cartoon FX 폭죽 5개(FX_Left·FX_LeftTop·FX_Center·FX_Right·FX_RightTop, 처음 6초)로 그대로** |
 | E-22 | 전시용 검거 엔딩 "휴대폰을 반납해 주세요" (전시에는 실제 휴대폰이 없음) | `ExhibitionPC`: 전시 모드일 때만 `SceneManager.sceneLoaded`(씬 Awake 뒤·Start 전)에서 `ArrestScene`의 `StoryStepManager.storyLines` 안 "휴대폰을 반납해 주세요." → "다음 수사팀을 기다릴게요!" (씬·졸업용 파일 변경 없음). 결과 "다음 수사팀을 기다릴게요! 감사합니다."(60pt 약 902px / 칸 1600). **'릴'이 PC 폰트에 없어서** `PeaceMakerFontFreeze`(두 프로젝트 동일)가 `Assets/Exhibition` 스크립트 문자열도 모으게 함 → 11/30 사용자가 두 프로젝트에서 폰트 고정 실행·커밋 완료(`d0e29578`, Static, **PC 508자 / 모바일 550자**, 빠진 글자 없음. 폰트에 없는 '–·—'는 에디터 툴팁에만 쓰여 화면과 무관) |
 | E-24 | 분할 화면(수사 중)에서 화면 전체가 자주 깜빡임 (11/30 테스트, `launcher.txt`로 확인: 상태는 안 바뀌는데 3초마다 다시 맞춤) | 원인: 실행기가 3초마다 경계 판을 TOPMOST로 맨 앞에 올린 뒤 게임 화면을 다시 올림 → 그 사이 판이 모니터 전체를 덮음. `PeaceMakerBoard.ps1`: `Place(창, 자리, 넣을 위치, restack)`, 상태(sig: 모드·조작 휴대폰·잠금·창 핸들)가 바뀔 때만 순서까지 맞춤(PC → 휴대폰 → 안내판 TOPMOST, 경계 판은 가장 아래 게임 화면 바로 뒤), 3초마다는 `GetWindowRect`로 틀어진 창만 `SWP_NOZORDER`. 화면 배율 100%·해상도 일치는 스크린샷(930×523)으로 확인 → Unity 쪽 해상도 문제 아님 |
-| P-80 | 작은 글자마다 회색·노란 네모가 비침 ("테두리처럼 색이 칠해짐", 전시 분할 화면의 PC 사건 메모·목격자 안내 등) | 원인: 폰트 글자 그림 여백 4(84 크기의 5%) → 글자가 약 15px보다 작으면 TMP SDF 가장자리가 반투명하게 남음. 폰트 자체·폰트 고정은 정상(11/29 전후 설정 같음). `PeaceMakerFontFreeze`(두 프로젝트 동일): `AtlasPadding = 14`(m_AtlasPadding·m_CreationSettings.padding), 다시 그린 뒤 `_GradientScale = 15` + `ShaderUtilities.UpdateShaderRatios`. 글자 배치는 그대로. **두 프로젝트에서 폰트 고정 다시 실행 + 폰트 커밋 필요** (졸업용 화면에도 적용, 작은 글자만 깨끗해짐) |
+| P-80 | 작은 글자마다 회색·노란 네모가 비침 ("테두리처럼 색이 칠해짐", 전시 분할 화면의 PC 사건 메모·목격자 안내 등) | 원인: 폰트 글자 그림 여백 4(84 크기의 5%) → 글자가 약 15px보다 작으면 TMP SDF 가장자리가 반투명하게 남음. 폰트 자체·폰트 고정은 정상(11/29 전후 설정 같음). `PeaceMakerFontFreeze`(두 프로젝트 동일): `AtlasPadding = 14`(m_AtlasPadding·m_CreationSettings.padding), 다시 그린 뒤 `_GradientScale = 15` + `ShaderUtilities.UpdateShaderRatios`. 글자 배치는 그대로. 11/30 사용자가 두 프로젝트에서 다시 고정·커밋 완료(`ef9f567f`, 여백 14·`_GradientScale` 15 확인). 졸업용 화면에도 적용, 작은 글자만 깨끗해짐 |
 | E-23 | 한 판이 끝난 직후 휴대폰 창 4개가 끝나 가는 서버(PC가 2초 뒤 닫음)에 다시 붙어 직업 선택에 들어갔다가 거부·'연결이 끊겼어요'로 튕김 (p1~p4.txt) | `MobileClientUI` 전시 연결 줄: 한 판이 끝나 돌아온 경우(`RoundEnded`)에는 첫 자동 연결을 0.5초 → 5초 뒤로. 증거·클리어 기록 초기화는 원래대로 됨 |
 | P-79 | PC 시작 화면을 떠날 때 DOTween 오류 1줄 (`DOLocalMoveY` 대상 없음, safe mode가 잡음) | `PCHostUI`: [게임 시작] 버튼 둥실 반복·[게임 종료] 돌아오기 트윈에 `SetLink(버튼)` → 버튼이 사라지면 같이 멈춤 (졸업용 공통) |
 | — | NFC 대신 점검 (11/29, NFC 카드 없음) | `NFCManager` 판정 로직을 Unity 없이 컴파일해 2·3·4인 9개 직업 × 카드 5장 + 클리어 뒤 경우를 실행 → 위 직업·카드 표와 모두 같음. NFC 연결 부분(툴킷 `AndroidNFC`, 매니페스트 권한·인텐트, GameActivity, `NFCManager` 오브젝트)은 NFC가 동작한 11/24 뒤로 바뀌지 않음(`HandleNFCTag` → `HandleCardId` 나눔과 M-80 검사만 추가). 실제 카드 읽기는 카드가 생기면 확인 |
@@ -283,7 +283,7 @@
 | M-69 | 🟡 | 휴대폰 NFC가 꺼져 있으면 안내 없음 (`NativeNFCManager.IsNFCEnabled()` 있음) | 사용자 결정 |
 | S-5 | 🟡 | 오프닝 "수상한 인물은 보이지 않았다" ↔ CCTV | 내레이션 재녹음 시 같이 |
 | — | 정리 | 추적 중인 빌드 백업 폴더 5개(약 3.7GB), 안 쓰는 `PCHost/Assets/GUIPack-Clean&Minimalist`(2.4GB), `PCHost/Test` 빌드(168MB) | 팀원 동의 후 삭제 |
-| — | 진행 | Maplestory Bold SDF 고정 | PR #11에서 처음 고정, PR #18 `d0e29578` (Static, PC 508자 / 모바일 550자, 여백 4) → P-80으로 **여백 14로 다시 고정 필요** |
+| — | 완료 | Maplestory Bold SDF 고정 | PR #11에서 처음 고정, 마지막은 PR #18 `ef9f567f` (11/30, Static, PC 508자 / 모바일 550자, **여백 14·_GradientScale 15**, 아틀라스 1장, 빠진 글자 없음) |
 | — | 확인 | 사용자 PC `main`에 커밋 안 한 `Resources/Cyber/Phone.mat`(밝기 2.4) | 살릴지 결정 |
 
 ### 실기기 확인이 아직 안 된 것 (PR #7·#8·#9 모두)
