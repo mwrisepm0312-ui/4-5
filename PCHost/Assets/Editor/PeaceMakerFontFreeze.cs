@@ -110,9 +110,9 @@ public static class PeaceMakerFontFreeze
             }
         }
 
-        // 스크립트 안의 문자열 ("..." 사이)
+        // 스크립트 안의 문자열 ("..." 사이) — [전시 모드] 전시용 스크립트(Assets/Exhibition)도 포함
         var literal = new Regex("\"((?:[^\"\\\\\\n]|\\\\.)*)\"");
-        foreach (string dir in new[] { "Assets/Scripts", "Assets/Editor" })
+        foreach (string dir in new[] { "Assets/Scripts", "Assets/Editor", "Assets/Exhibition" })
         {
             if (!Directory.Exists(dir)) continue;
             foreach (string path in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
