@@ -155,7 +155,7 @@
 | — | 그림 도구 | `/home/claude/tools/make_ex3_assets.py`(대화 기록, 미리 보기와 같은 그리기 함수). 안내판 얼굴 동그라미 위치: 현장감식관 (0.365, 0.33)·CCTV (0.72, 0.37)·목격자 (0.33, 0.33)·사이버 (0.40, 0.40) — 현장감식관은 11/29 검토에서 뒷머리가 보여 고침 |
 | M-81 | 휴대폰 시작 화면(`ClientMobile`) 안내 글자("[연결]을 눌러 수사에 참여하세요" 등)가 오른쪽 위 구석에 있음 (졸업용·전시용 공통) | 사용자 요청으로 `StatusText`를 타이틀 로고 아래로: 앵커 오른쪽 위 → 가운데, 위치 (−400, −75) → (0, −5), 정렬 왼쪽·위 → 가운데·가운데 (크기 800×70·60pt 그대로). 한 줄이면 위아래 가운데, 두 줄 문구(약 134px)도 로고(아래 끝 약 +102)와 [연결] 버튼(위 끝 −115) 사이에 들어감 |
 | P-78 | 검거 엔딩에서 빨강·파랑·보라 둥근 점이 아래에서 올라갔다 떨어지기를 반복 (졸업용·전시용 공통) | 정체: `ArrestScene/ConfettiEffect` 파티클(시작 색 파랑~빨강 무작위 → 보라 포함, 위로 속도 6 + 중력 0.8, 5초 반복, 기본 둥근 입자). PR #13(P-58)에서 Order in Layer 10으로 올려 UI 위에 보이게 된 것. 사용자 요청으로 오브젝트를 꺼 둠(`m_IsActive: 0`, 1줄). **진짜 폭죽은 `FXManager` 아래 Cartoon FX 폭죽 5개(FX_Left·FX_LeftTop·FX_Center·FX_Right·FX_RightTop, 처음 6초)로 그대로** |
-| E-22 | 전시용 검거 엔딩 "휴대폰을 반납해 주세요" (전시에는 실제 휴대폰이 없음) | `ExhibitionPC`: 전시 모드일 때만 `SceneManager.sceneLoaded`(씬 Awake 뒤·Start 전)에서 `ArrestScene`의 `StoryStepManager.storyLines` 안 "휴대폰을 반납해 주세요." → "다음 수사팀을 기다릴게요!" (씬·졸업용 파일 변경 없음). 결과 "다음 수사팀을 기다릴게요! 감사합니다."(60pt 약 902px / 칸 1600). **'릴'이 PC 폰트에 없어서** `PeaceMakerFontFreeze`(두 프로젝트 동일)가 `Assets/Exhibition` 스크립트 문자열도 모으게 함 → **PC 프로젝트에서 폰트 고정 메뉴 실행 + 폰트 커밋 필요** (새 글자 6개: 꾼·램·릴·빨·섞·앱) |
+| E-22 | 전시용 검거 엔딩 "휴대폰을 반납해 주세요" (전시에는 실제 휴대폰이 없음) | `ExhibitionPC`: 전시 모드일 때만 `SceneManager.sceneLoaded`(씬 Awake 뒤·Start 전)에서 `ArrestScene`의 `StoryStepManager.storyLines` 안 "휴대폰을 반납해 주세요." → "다음 수사팀을 기다릴게요!" (씬·졸업용 파일 변경 없음). 결과 "다음 수사팀을 기다릴게요! 감사합니다."(60pt 약 902px / 칸 1600). **'릴'이 PC 폰트에 없어서** `PeaceMakerFontFreeze`(두 프로젝트 동일)가 `Assets/Exhibition` 스크립트 문자열도 모으게 함 → 11/30 사용자가 두 프로젝트에서 폰트 고정 실행·커밋 완료(`d0e29578`, Static, **PC 508자 / 모바일 550자**, 빠진 글자 없음. 폰트에 없는 '–·—'는 에디터 툴팁에만 쓰여 화면과 무관) |
 | — | NFC 대신 점검 (11/29, NFC 카드 없음) | `NFCManager` 판정 로직을 Unity 없이 컴파일해 2·3·4인 9개 직업 × 카드 5장 + 클리어 뒤 경우를 실행 → 위 직업·카드 표와 모두 같음. NFC 연결 부분(툴킷 `AndroidNFC`, 매니페스트 권한·인텐트, GameActivity, `NFCManager` 오브젝트)은 NFC가 동작한 11/24 뒤로 바뀌지 않음(`HandleNFCTag` → `HandleCardId` 나눔과 M-80 검사만 추가). 실제 카드 읽기는 카드가 생기면 확인 |
 
 ### PR #17 (#15·#16 테스트 결과 수정)
@@ -278,7 +278,7 @@
 | M-69 | 🟡 | 휴대폰 NFC가 꺼져 있으면 안내 없음 (`NativeNFCManager.IsNFCEnabled()` 있음) | 사용자 결정 |
 | S-5 | 🟡 | 오프닝 "수상한 인물은 보이지 않았다" ↔ CCTV | 내레이션 재녹음 시 같이 |
 | — | 정리 | 추적 중인 빌드 백업 폴더 5개(약 3.7GB), 안 쓰는 `PCHost/Assets/GUIPack-Clean&Minimalist`(2.4GB), `PCHost/Test` 빌드(168MB) | 팀원 동의 후 삭제 |
-| — | 완료 | Maplestory Bold SDF 고정 | PR #11에서 두 프로젝트 고정·커밋 완료 (Static, PC 487자 / 모바일 539자) |
+| — | 완료 | Maplestory Bold SDF 고정 | PR #11에서 처음 고정, 마지막은 PR #18 `d0e29578` (Static, PC 508자 / 모바일 550자) |
 | — | 확인 | 사용자 PC `main`에 커밋 안 한 `Resources/Cyber/Phone.mat`(밝기 2.4) | 살릴지 결정 |
 
 ### 실기기 확인이 아직 안 된 것 (PR #7·#8·#9 모두)
