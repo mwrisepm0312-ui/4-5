@@ -1124,8 +1124,9 @@ MonoBehaviour:
   - {fileID: 1513149922}
   - {fileID: 336156698}
   storyLines:
-  - "\uB530\uB974\uB989! \uB530\uB974\uB989! \"\uAC70\uAE30 \uACBD\uCC30\uC11C\uC8E0?!\n\uC5F4\uB9B0\uB9C8\uC74C \uC740\uD589 \uAD00\uB9AC\uC790\uC778\uB370\uC694! \uB808\uB4DC
-    \uB2E4\uC774\uC544 \uBC18\uC9C0\uAC00 \uB3C4\uB451\uB9DE\uC558\uC5B4\uC694!\""
+  - "\uB530\uB974\uB989! \uB530\uB974\uB989! \"\uAC70\uAE30 \uACBD\uCC30\uC11C\uC8E0?!\n\uC5F4\uB9B0\uB9C8\uC74C
+    \uC740\uD589 \uAD00\uB9AC\uC790\uC778\uB370\uC694! \uB808\uB4DC \uB2E4\uC774\uC544
+    \uBC18\uC9C0\uAC00 \uB3C4\uB451\uB9DE\uC558\uC5B4\uC694!\""
   - "\uB3C4\uC2DC \uCD5C\uACE0\uC758 \uBCF4\uC548\uC744 \uC790\uB791\uD558\uB294
     \uC5F4\uB9B0\uB9C8\uC74C \uC740\uD589.\n\uADF8\uACF3 \uAE08\uACE0\uC2E4\uC5D0
     \uBCF4\uAD00\uB41C \uB808\uB4DC \uB2E4\uC774\uC544 \uBC18\uC9C0\uAC00 \uC0AC\uB77C\uC84C\uB2E4!"
@@ -1140,13 +1141,7 @@ MonoBehaviour:
   - "\uC644\uBCBD\uD55C \uBC94\uC8C4\uCC98\uB7FC \uBCF4\uC774\uB294 \uC774\uBC88
     \uC0AC\uAC74. \uBAA9\uD45C\uB294 15\uBD84!\n\"\uBC18\uC9C0\uB97C \uD6D4\uCE5C
     \uC6A9\uC758\uC790\uB97C \uCC3E\uC544\uB0B4\uC57C\uACA0\uC5B4!\""
-  narrationClips:
-  - {fileID: 8300000, guid: 730d37cc5857c9b46ad5e8144fa05a5a, type: 3}
-  - {fileID: 8300000, guid: 605f4c943b010db40a9837cca9b530ec, type: 3}
-  - {fileID: 8300000, guid: 061ff19a6fe13d44d9f2f7acf28c9e53, type: 3}
-  - {fileID: 8300000, guid: 1fe58e8aaca9f974c826ba2b4c61b28e, type: 3}
-  - {fileID: 8300000, guid: 8018439258b9f934793ee0b1ac58f9d3, type: 3}
-  - {fileID: 8300000, guid: dc2338bb954a3314fadfc1234abe75b3, type: 3}
+  narrationClips: []
   storyText: {fileID: 1125695052}
   fadeDuration: 1
   charInterval: 0.03
