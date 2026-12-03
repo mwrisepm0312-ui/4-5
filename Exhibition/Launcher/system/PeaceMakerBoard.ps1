@@ -16,6 +16,11 @@
 #  - 기록: logs\launcher.txt
 #  - 창 순서(앞뒤)는 상태가 바뀔 때만 맞춤. 3초마다는 자리·크기가 틀어진 창만 바로잡고 순서는 건드리지 않음
 #    (예전에는 3초마다 경계 판을 맨 앞으로 올렸다가 게임 화면을 다시 올려서 화면 전체가 번쩍였음, E-24)
+#  - 경계 판은 '눌러도 활성화되지 않고 클릭을 버리는 창' (E-28)
+#    예전에는 비활성화(Disabled) 창이라 테두리·틈·보기만 하는 작은 화면을 누르면 클릭이 뒤의 바탕화면으로 넘어가
+#    바탕화면이 튀어나오고 작은 화면들이 잠깐 사라져 보였음
+#  - 안전장치: 분할 화면에서 우리 창이 아닌 창(바탕화면 등)이 앞으로 오면 바로 창 순서를 다시 맞추고 기록 (E-28)
+#  - 실행기가 켜져 있는 동안 Windows 절전·화면 꺼짐을 막음 (E-25, 화면 보호기·잠금 화면은 Windows 설정에서 꺼야 함)
 #
 # 1920×1080 기준: 화면 사이 간격 20, PC·큰 휴대폰 930×523, 작은 휴대폰 613×345, 안내판 152
 #                 (모든 게임 화면 16:9 유지, 다른 해상도는 비율대로)
@@ -55,6 +60,24 @@ public static class PmxWin
     [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enable);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+    [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint flags);
+
+    // 창 종류 이름 (기록용, 예: Progman/WorkerW = 바탕화면)
+    public static string ClassOf(IntPtr h)
+    {
+        var sb = new StringBuilder(128);
+        GetClassNameW(h, sb, 128);
+        return sb.ToString();
+    }
+
+    // 실행기가 켜져 있는 동안 절전·화면 꺼짐 막기 (E-25). 이 함수를 부른 스레드가 살아 있는 동안 유지
+    public static void KeepAwake(bool on)
+    {
+        // ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+        SetThreadExecutionState(on ? 0x80000003u : 0x80000000u);
+    }
 
     [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -92,6 +115,41 @@ public static class PmxWin
 [PmxWin]::SetProcessDPIAware() | Out-Null
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+
+# 경계 판 전용 창 (E-28): 눌러도 활성화되지 않고(앞으로 나오지 않고) 클릭을 그 자리에서 버림
+#  - 처음부터 맨 앞 층(TOPMOST)으로 만들어 바탕화면·다른 프로그램이 판 위로 올라오지 않게
+#  - 보일 때도 활성화하지 않음 → 지금 조작 중인 게임 화면의 키보드·마우스 입력을 빼앗지 않음
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+using System;
+using System.Windows.Forms;
+
+public class PmxFrameForm : Form
+{
+    private const int WS_EX_TOPMOST = 0x00000008;
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
+    private const int WM_MOUSEACTIVATE = 0x0021;
+    private const int MA_NOACTIVATEANDEAT = 4;
+
+    protected override bool ShowWithoutActivation { get { return true; } }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+            return cp;
+        }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATEANDEAT; return; }   // 클릭을 버림
+        base.WndProc(ref m);
+    }
+}
+'@
 
 Set-Content -Path $PidFile -Value $PID
 Remove-Item $StopFlag -ErrorAction SilentlyContinue
@@ -238,17 +296,16 @@ function Make-FrameImage {
     return $bmp
 }
 
-$frame = New-Object System.Windows.Forms.Form
+$frame = New-Object PmxFrameForm      # E-28: 일반 Form + Enabled=false 대신 (위 PmxFrameForm 참고)
 $frame.Text            = 'PMX Frame'
 $frame.FormBorderStyle = 'None'
 $frame.StartPosition   = 'Manual'
 $frame.ShowInTaskbar   = $false
-$frame.TopMost         = $true
 $frame.BackColor       = [System.Drawing.Color]::FromArgb(16, 26, 64)
 $frame.Bounds          = New-Object System.Drawing.Rectangle($RectFull[0], $RectFull[1], $RectFull[2], $RectFull[3])
 $frame.BackgroundImage = Make-FrameImage
 $frame.BackgroundImageLayout = 'None'
-$frame.Enabled         = $false   # 눌러도 앞으로 나오지 않게 (게임 화면을 덮지 않음)
+# 비활성화(Enabled=false)하지 않음: 비활성화된 창을 누르면 클릭이 뒤의 바탕화면으로 넘어갔음 (E-28)
 
 # ── 안내판 ──
 $Keys = @('forensic', 'cctv', 'witness', 'cyber')
@@ -329,6 +386,7 @@ function Stop-All {
     $timer.Stop(); $keyTimer.Stop()
     foreach ($p in $script:procs.Values) { try { if (-not $p.HasExited) { $p.Kill() } } catch {} }
     Remove-Item $StopFlag, $PidFile -ErrorAction SilentlyContinue
+    [PmxWin]::KeepAwake($false)
     $form.Close(); $frame.Close()
     $ctx.ExitThread()
 }
@@ -343,7 +401,10 @@ function Toggle-Hidden {
         $form.Hide(); $frame.Hide()
     } else {
         Log '단축키: 다시 보이기'
-        foreach ($h in $wins.Values) { [PmxWin]::ShowWindow($h, 4) | Out-Null }          # SW_SHOWNOACTIVATE
+        # 게임 창만 다시 보이게 (E-27). 경계 판·안내판은 아래 Tick 이 지금 화면 상태에 맞게 보이거나 숨김
+        foreach ($t in $wins.Keys) {
+            if ($t -match '^PMX (PC|P[1-4]) ') { [PmxWin]::ShowWindow($wins[$t], 4) | Out-Null }   # SW_SHOWNOACTIVATE
+        }
         $script:lastSig = ''
         Tick
     }
@@ -352,6 +413,7 @@ function Toggle-Hidden {
 # ── 0.3초마다: 프로그램 확인 → 창 상태 읽기 → 자리·잠금 맞추기 ──
 $script:lastSig = ''
 $script:tickCount = 0
+$script:lastFg = [IntPtr]::Zero
 function Tick {
     if ($script:stopping) { return }
     if (Test-Path $StopFlag) { Log '종료 신호 (system\stop.flag)'; Stop-All; return }
@@ -392,6 +454,22 @@ function Tick {
         Apply $mode $pc $ph $false
     }
     if ($mode -eq 'split') { Update-Board }
+
+    # 안전장치 (E-28): 분할 화면에서 우리 창이 아닌 창(바탕화면 등)이 맨 앞이 되면 한 번 창 순서를 다시 맞춤
+    #   맨 앞 창이 '바뀔 때만' 확인 → 같은 창이 계속 앞에 있어도 반복해서 다시 맞추지 않음 (깜빡임 없음)
+    $fg = [PmxWin]::GetForegroundWindow()
+    if ($fg -ne $script:lastFg) {
+        $script:lastFg = $fg
+        if ($mode -eq 'split' -and $fg -ne [IntPtr]::Zero) {
+            $ours = @($form.Handle, $frame.Handle)
+            if ($pc -ne [IntPtr]::Zero) { $ours += $pc }
+            $ours += @($ph.Values)
+            if ($ours -notcontains $fg) {
+                Log ("다른 창이 앞으로 나옴 ({0}) → 화면 다시 맞춤" -f [PmxWin]::ClassOf($fg))
+                Apply $mode $pc $ph $true
+            }
+        }
+    }
 }
 
 function Apply($mode, [IntPtr]$pc, $ph, [bool]$restack) {
@@ -448,6 +526,8 @@ $keyTimer.Add_Tick({
 Start-Game 'PC'
 Start-Sleep -Seconds 2
 foreach ($n in 1..4) { Start-Game "P$n"; Start-Sleep -Milliseconds 800 }
+
+[PmxWin]::KeepAwake($true)     # E-25: 실행기가 켜져 있는 동안 절전·화면 꺼짐 막기 (끝낼 때 풀림)
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 300
